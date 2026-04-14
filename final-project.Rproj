@@ -1,0 +1,107 @@
+
+#load and inspect the data
+#the data was downloaded from https://www.kaggle.com/code/paultimothymooney/predict-diabetes-from-medical-records/input
+
+
+df <- read.csv("diabetes.csv", stringsAsFactors = TRUE)
+str(df)
+
+# -------------------------------------------------------------------
+# OLS
+# -------------------------------------------------------------------
+
+#clean the data 
+#keep only female patients
+data_ols <- df[df$gender == "female", ]
+#keep only columns: chol, stab.glu, hdl, ratio, glyhb, age
+data_ols <- data_ols[, c("chol", "stab.glu", "hdl", "ratio", "glyhb", "age")]
+str(data_ols)
+#omit any row that contains missing values
+data_ols <- na.omit(data_ols)
+
+
+str(data_ols)
+
+###Linear regression to predict glyhb glucose levels
+
+#lm model
+lm_model <- lm(glyhb ~ chol + stab.glu + hdl + ratio + age, data = data_ols)
+summary(lm_model)
+
+#confirm the significance at alpha=5% using confidence intervals 
+confint(lm_model, level = 0.95)
+
+#forecast glyhb values using predict.lm function
+data_ols$forecast_glyhb <- predict.lm(lm_model, data_ols)
+head(data_ols)
+
+# forecast glyhb values using manual OLS
+X <- as.matrix(data_ols[, c("chol", "stab.glu", "hdl", "ratio", "age")])
+X <- cbind(1, X) # add intercept term
+Y <- data_ols$glyhb
+
+ls_estim <- solve(crossprod(X), crossprod(X, Y))
+ls_estim
+
+#predict the glyhb values manually
+data_ols$forecast_ls <- X %*% ls_estim
+head(data_ols)
+
+# Compare predictions using predict function and manual calculation
+cor(data_ols$forecast_glyhb, data_ols$forecast_ls)
+
+#visualize the relationship between age and glyhb
+library(ggplot2)
+
+ggplot(data_ols, aes(x = age, y = glyhb)) +
+  geom_point(color = "darkblue", alpha = 0.6) +
+  geom_smooth(method = "lm", se = TRUE, color = "red") +
+  labs(title = "Relationship Between Age and GlyHb",
+       x = "Age",
+       y = "Glycated Hb") +
+  theme_minimal()
+
+ggplot(data_ols, aes(x = stab.glu, y = glyhb)) +
+  geom_point(color = "darkblue", alpha = 0.6) +
+  geom_smooth(method = "lm", se = TRUE, color = "red") +
+  labs(title = "Relationship Between Stabilized glucose and GlyHb",
+       x = "Stabilized glucose",
+       y = "Glycated Hb") +
+  theme_minimal()
+
+
+# -------------------------------------------------------------------
+# PCA
+# -------------------------------------------------------------------
+
+#clean the data 
+#keep only female patients
+data_pca <- df[df$gender == "female", ]
+#keep only columns: chol, stab.glu, hdl, ratio, age
+data_pca<- data_pca[c("chol", "stab.glu", "hdl", "ratio", "age")]
+str(data_pca)
+#omit any row that contains missing values
+data_pca <-na.omit(data_pca)
+
+str(data_pca)
+
+
+#PCA
+
+#perform pca
+pca_result <- prcomp(data_pca, center = TRUE, scale. = TRUE)
+summary(pca_result)
+pca_result
+
+#show explained variance
+plot(pca_result)
+
+
+#show biplot of scores and loadings
+
+biplot(pca_result)
+
+
+
+
+
